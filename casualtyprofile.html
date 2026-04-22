@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casualty Profile · Road Casualty Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #11141a;
+    --surface2: #181c24;
+    --border: #232834;
+    --accent: #e8ff4e;
+    --accent2: #ff6b35;
+    --accent3: #4ecdc4;
+    --fatal: #ff3b30;
+    --serious: #ff9f0a;
+    --slight: #30d158;
+    --text: #f0f2f5;
+    --muted: #6b7280;
+    --blue: #0a84ff;
+    --pink: #ff375f;
+    --purple: #bf5af2;
+    --teal: #5ac8fa;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg); color:var(--text);
+    font-family:'Syne',sans-serif;
+    height:100vh; overflow:hidden; display:flex; flex-direction:column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 28px; height:56px;
+    background:var(--surface); border-bottom:1px solid var(--border);
+    flex-shrink:0; position:relative;
+  }
+  header::before {
+    content:''; position:absolute; left:0; top:0; bottom:0;
+    width:4px; background:var(--accent3);
+  }
+  .header-left { display:flex; align-items:center; gap:14px; }
+  .logo-dot {
+    width:10px; height:10px; background:var(--accent3);
+    border-radius:50%; box-shadow:0 0 12px var(--accent3);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(.85)} }
+  .header-title { font-size:14px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .header-sub { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; }
+  .header-badges { display:flex; gap:10px; }
+  .hbadge {
+    padding:4px 12px; border-radius:20px;
+    font-size:10px; font-family:'DM Mono',monospace; font-weight:500;
+    border:1px solid;
+  }
+
+
+  /* ── GRID ── */
+  .grid {
+    flex:1; display:grid; overflow:hidden;
+    padding:14px 28px; gap:12px;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:14px;
+    display:flex; flex-direction:column; overflow:hidden; min-height:0;
+    transition:border-color .2s;
+  }
+  .card:hover { border-color:#2d3347; }
+  .chart-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:8px; flex-shrink:0; }
+  .chart-card canvas { flex:1; min-height:0; max-height:calc(100% - 26px); }
+
+  /* DONUT LEGEND */
+  .dl { display:flex; flex-direction:column; gap:4px; margin-top:8px; flex-shrink:0; }
+  .dl-row { display:flex; align-items:center; gap:7px; font-size:10px; }
+  .dl-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .dl-lbl { flex:1; }
+  .dl-pct { color:var(--muted); font-family:'DM Mono',monospace; }
+
+  .dl-inline { flex-direction:row; gap:14px; }
+
+  /* CANVAS SIZE OVERRIDE */
+  .canvas-short { max-height:130px !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="header-title">Road Casualty Intelligence</div>
+      <div class="header-sub">Casualty Profile · Behavioural &amp; Demographic Breakdown</div>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="hbadge" style="color:var(--fatal);border-color:var(--fatal)44;background:rgba(255,59,48,.07)">Fatal 477</span>
+    <span class="hbadge" style="color:var(--serious);border-color:var(--serious)44;background:rgba(255,159,10,.07)">Serious 6,250</span>
+    <span class="hbadge" style="color:var(--slight);border-color:var(--slight)44;background:rgba(48,209,88,.07)">Slight 53,271</span>
+  </div>
+</header>
+
+
+<div class="grid">
+
+  <!-- R1C1: Pedestrian Location -->
+  <div class="card chart-card">
+    <div class="chart-title">Pedestrian Location</div>
+    <canvas id="pedLocChart"></canvas>
+  </div>
+
+  <!-- R1C2: Car Passenger Donut -->
+  <div class="card chart-card">
+    <div class="chart-title">Car Passenger Status</div>
+    <canvas id="carPassChart" class="canvas-short"></canvas>
+    <div class="dl" id="carPassLeg"></div>
+  </div>
+
+  <!-- R1C3: Bus Passenger Donut -->
+  <div class="card chart-card">
+    <div class="chart-title">Bus / Coach Passenger Status</div>
+    <canvas id="busPassChart" class="canvas-short"></canvas>
+    <div class="dl" id="busPassLeg"></div>
+  </div>
+
+  <!-- R2C1: Age × Severity Stacked -->
+  <div class="card chart-card">
+    <div class="chart-title">Age Band vs Severity (Stacked)</div>
+    <canvas id="ageSevChart"></canvas>
+  </div>
+
+  <!-- R2C2: Pedestrian Movement -->
+  <div class="card chart-card">
+    <div class="chart-title">Pedestrian Movement Pattern</div>
+    <canvas id="pedMoveChart"></canvas>
+  </div>
+
+  <!-- R2C3: Severity by Class -->
+  <div class="card chart-card">
+    <div class="chart-title">Severity by Casualty Class</div>
+    <canvas id="classSevChart"></canvas>
+    <div class="dl dl-inline" id="classSevLeg" style="margin-top:8px;flex-shrink:0"></div>
+  </div>
+
+</div>
+
+<script>
+const COLORS = {
+  accent:'#e8ff4e', accent2:'#ff6b35', accent3:'#4ecdc4',
+  fatal:'#ff3b30', serious:'#ff9f0a', slight:'#30d158',
+  blue:'#0a84ff', pink:'#ff375f', purple:'#bf5af2', teal:'#5ac8fa'
+};
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = '#232834';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 10;
+
+// Pedestrian Location (horizontal bar)
+(()=>{
+  const entries=[['Ped Crossing',2381],['On Carriageway',1642],['Footway/Verge',1480],['Masked by Vehicle',871],['Waiting/Not Crossing',867],['In Car Park',394],['Elsewhere',230],['Unknown',170]];
+  new Chart(document.getElementById('pedLocChart'),{
+    type:'bar',
+    data:{labels:entries.map(e=>e[0]),datasets:[{data:entries.map(e=>e[1]),backgroundColor:COLORS.accent3+'cc',borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#1c2030'},ticks:{color:'#6b7280'}},y:{grid:{display:false},ticks:{color:'#8b9ab0',font:{size:9}}}}}
+  });
+})();
+
+// Car Passenger Donut
+(()=>{
+  const labels=['Not Car Passenger','Front Seat','Rear Seat'];
+  const vals=[46308,5477,8213];
+  const colors=['#2d3347',COLORS.accent,COLORS.accent2];
+  new Chart(document.getElementById('carPassChart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'#11141a'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}
+  });
+  const total=vals.reduce((a,b)=>a+b,0);
+  const leg=document.getElementById('carPassLeg');
+  labels.forEach((l,i)=>leg.innerHTML+=`<div class="dl-row"><div class="dl-dot" style="background:${colors[i]}"></div><div class="dl-lbl">${l}</div><div class="dl-pct">${(vals[i]/total*100).toFixed(1)}%</div></div>`);
+})();
+
+// Bus Passenger Donut
+(()=>{
+  const labels=['Not Bus Passenger','Seated Passenger','Alighting','Boarding','Standing'];
+  const vals=[56999,2059,529,280,131];
+  const colors=['#2d3347',COLORS.purple,COLORS.teal,COLORS.accent2,COLORS.accent];
+  new Chart(document.getElementById('busPassChart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:2,borderColor:'#11141a'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}
+  });
+  const total=vals.reduce((a,b)=>a+b,0);
+  const leg=document.getElementById('busPassLeg');
+  labels.slice(1).forEach((l,i)=>leg.innerHTML+=`<div class="dl-row"><div class="dl-dot" style="background:${colors[i+1]}"></div><div class="dl-lbl">${l}</div><div class="dl-pct">${(vals[i+1]/total*100).toFixed(1)}%</div></div>`);
+})();
+
+// Age × Severity Stacked Bar
+(()=>{
+  const ageSev={
+    '0-5':{Fatal:8,Serious:114,Slight:996},'6-10':{Fatal:10,Serious:174,Slight:1760},
+    '11-15':{Fatal:20,Serious:310,Slight:2954},'16-20':{Fatal:52,Serious:630,Slight:6651},
+    '21-25':{Fatal:54,Serious:649,Slight:6701},'26-35':{Fatal:103,Serious:1195,Slight:11496},
+    '36-45':{Fatal:80,Serious:942,Slight:9353},'46-55':{Fatal:50,Serious:618,Slight:5380},
+    '56-65':{Fatal:36,Serious:360,Slight:3101},'66-75':{Fatal:28,Serious:240,Slight:1669},'75+':{Fatal:30,Serious:219,Slight:1329}
+  };
+  const labels=Object.keys(ageSev);
+  new Chart(document.getElementById('ageSevChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Fatal',data:labels.map(l=>ageSev[l].Fatal),backgroundColor:COLORS.fatal+'cc',borderRadius:2},
+      {label:'Serious',data:labels.map(l=>ageSev[l].Serious),backgroundColor:COLORS.serious+'cc',borderRadius:2},
+      {label:'Slight',data:labels.map(l=>ageSev[l].Slight),backgroundColor:COLORS.slight+'cc',borderRadius:2}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{boxWidth:8,padding:10,color:'#8b9ab0'}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#8b9ab0',font:{size:9}}},y:{stacked:true,grid:{color:'#1c2030'},ticks:{color:'#6b7280'}}}}
+  });
+})();
+
+// Pedestrian Movement
+(()=>{
+  const entries=[['Offside Crossing',2218],['Nearside Crossing',2021],['Walking L/Kerb',1694],['Standing/Playing',1238],['Walking R/Opp',1136],['Waiting to Cross',780],['To/From Vehicle',601],['In Carriageway',218],['Unknown',129]];
+  new Chart(document.getElementById('pedMoveChart'),{
+    type:'bar',
+    data:{labels:entries.map(e=>e[0]),datasets:[{data:entries.map(e=>e[1]),backgroundColor:COLORS.accent2+'bb',borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'#1c2030'},ticks:{color:'#6b7280'}},y:{grid:{display:false},ticks:{color:'#8b9ab0',font:{size:9}}}}}
+  });
+})();
+
+// Severity by Casualty Class
+(()=>{
+  const data={
+    'Driver/Rider':{Fatal:280,Serious:3630,Slight:31280},
+    'Passenger':{Fatal:120,Serious:1460,Slight:13193},
+    'Pedestrian':{Fatal:77,Serious:1160,Slight:8798}
+  };
+  const labels=Object.keys(data);
+  new Chart(document.getElementById('classSevChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Fatal',data:labels.map(l=>data[l].Fatal),backgroundColor:COLORS.fatal+'cc',borderRadius:3},
+      {label:'Serious',data:labels.map(l=>data[l].Serious),backgroundColor:COLORS.serious+'cc',borderRadius:3},
+      {label:'Slight',data:labels.map(l=>data[l].Slight),backgroundColor:COLORS.slight+'cc',borderRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:'#8b9ab0'}},y:{grid:{color:'#1c2030'},ticks:{color:'#6b7280'}}}}
+  });
+  const leg=document.getElementById('classSevLeg');
+  [[' Fatal',COLORS.fatal],['Serious',COLORS.serious],['Slight',COLORS.slight]].forEach(([l,c])=>{
+    leg.innerHTML+=`<div class="dl-row"><div class="dl-dot" style="background:${c}"></div><div class="dl-lbl">${l}</div></div>`;
+  });
+})();
+</script>
+</body>
+</html>
